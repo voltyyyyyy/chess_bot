@@ -1,4 +1,5 @@
 from constants import *
+from zobrist import compute_zobrist_key, PIECE_TO_ZOBRIST, ZobristPiece, ZobristWhiteToMove, ZobristEnPassant, ZobristCastling
 
 
 class CastlingRights:
@@ -27,7 +28,12 @@ class GameState:
         self.current_castling_rights=CastlingRights(True, True, True, True)
         #need a log for castling rights, because undoing a move needs to restore the castling rights
         self.castle_rights_log=[CastlingRights(True, True, True, True)]
+        
+        # Zobrist hash for the current position
+        self.zobrist_key = None
         self.initial_setup() # call intial setup function
+        self.zobrist_key = compute_zobrist_key(self.board, self.white_to_move, 
+                                               self.en_passant_target, self.current_castling_rights)
 
     def initial_setup(self):
         #place pawns
@@ -132,6 +138,23 @@ class GameState:
             self.current_castling_rights.bqs
         )
         self.castle_rights_log.append(new_rights)
+        
+        # Update Zobrist hash incrementally after all board changes
+        self._update_zobrist_hash()
+    
+    def _update_zobrist_hash(self):
+        """Update Zobrist hash from current position (recompute)"""
+        self.zobrist_key = compute_zobrist_key(self.board, self.white_to_move, 
+                                               self.en_passant_target, self.current_castling_rights)
+    
+    def _incremental_hash_update_before_move(self, move):
+        """
+        Helper to update Zobrist hash incrementally before making a move
+        For internal use - handles piece movements
+        """
+        # Note: This is complex to get right, so we just recompute
+        # In a production engine, you'd handle each case incrementally
+        pass
     
     def undo_move(self):
         """
@@ -208,6 +231,9 @@ class GameState:
         self.current_castling_rights.wqs = rights.wqs
         self.current_castling_rights.bks = rights.bks
         self.current_castling_rights.bqs = rights.bqs
+        
+        # Update Zobrist hash after undo
+        self._update_zobrist_hash()
 
     def get_all_possible_moves(self, include_castling=True):
         """
@@ -624,4 +650,3 @@ class Move:
         row = square_index // 8
         col = square_index % 8
         return self.cols_to_files[col] + self.rows_to_ranks[row] #using the dictionary to convert
-    

@@ -371,10 +371,6 @@ Potential improvements for the project:
 - [ ] PGN import/export
 - [ ] Move validation notation (SAN - e.g., "Nf3" instead of "g1f3")
 
-## 📝 License
-
-This project is open source and available under the MIT License.
-
 ## 👤 Author
 
 Created and maintained by voltyyyyyy

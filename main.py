@@ -1,6 +1,7 @@
 from gamestate import GameState, Move
 from constants import *
 import MoveFinder
+import opening_book
 
 def main():
     game = GameState()
@@ -63,15 +64,39 @@ def main():
 
         # 4. BLACK'S TURN (AI)
         else:
-            print("\nAI is thinking...")
-            ai_move = MoveFinder.find_best_move(game, valid_moves)
-            
-            if ai_move is None:
-                print("AI has no moves!")
-                game_over = True
+            # Check for book move FIRST, before any search
+            book_move_notation = opening_book.get_book_move(game.move_log)
+            if book_move_notation is not None:
+                print(f"\nBook Move Found! Playing instantly: {book_move_notation}")
+                # Find the move object that matches the book move notation
+                for move in valid_moves:
+                    if move.get_chess_notation() == book_move_notation:
+                        game.make_move(move)
+                        print(f"AI played: {move.get_chess_notation()}")
+                        ai_move = move
+                        break
+                else:
+                    # If book move not found in valid moves, fallback to normal search
+                    print("\nAI is thinking...")
+                    ai_move = MoveFinder.find_best_move(game, valid_moves)
+                    
+                    if ai_move is None:
+                        print("AI has no moves!")
+                        game_over = True
+                    else:
+                        game.make_move(ai_move)
+                        print(f"AI played: {ai_move.get_chess_notation()}")
             else:
-                game.make_move(ai_move)
-                print(f"AI played: {ai_move.get_chess_notation()}")
+                # No book move - do normal search
+                print("\nAI is thinking...")
+                ai_move = MoveFinder.find_best_move(game, valid_moves)
+                
+                if ai_move is None:
+                    print("AI has no moves!")
+                    game_over = True
+                else:
+                    game.make_move(ai_move)
+                    print(f"AI played: {ai_move.get_chess_notation()}")
 
 def parse_square(sq_str):
     """
